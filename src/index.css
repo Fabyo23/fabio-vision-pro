@@ -1,0 +1,87 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --primary: #116b4a;
+    --primary-light: #e7f5ef;
+    --secondary: #1a1a1a;
+    --surface: #ffffff;
+    --background: #f9fafb;
+    --border: #e5e7eb;
+    --text-main: #111827;
+    --text-muted: #6b7280;
+  }
+
+  body {
+    @apply text-[#111827] min-h-screen font-sans antialiased bg-[#f9fafb];
+    background-attachment: fixed;
+  }
+
+  /* Standard Scrollbar */
+  ::-webkit-scrollbar {
+    width: 8px;
+  }
+  ::-webkit-scrollbar-track {
+    @apply bg-transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    @apply bg-gray-300 rounded-full hover:bg-gray-400 transition-colors;
+  }
+}
+
+@layer components {
+  .app-card {
+    @apply bg-white border border-gray-100 shadow-sm rounded-3xl p-6;
+  }
+  
+  .app-card-interactive {
+    @apply transition-all duration-200 hover:shadow-md hover:border-gray-200 active:scale-[0.98];
+  }
+
+  .btn {
+    @apply px-6 py-4 rounded-2xl font-bold text-sm transition-all duration-200 active:scale-95 flex items-center justify-center gap-2;
+  }
+
+  .btn-primary {
+    @apply bg-[#116b4a] text-white hover:bg-[#0d543a] shadow-lg shadow-green-900/10;
+  }
+
+  .btn-secondary {
+    @apply bg-gray-100 text-gray-900 hover:bg-gray-200;
+  }
+
+  .btn-ghost {
+    @apply bg-transparent text-gray-600 hover:bg-gray-50;
+  }
+
+  .btn-outline {
+    @apply border border-gray-200 text-gray-900 hover:bg-gray-50;
+  }
+
+  .nav-link {
+    @apply flex items-center gap-3 px-5 py-4 rounded-2xl text-gray-500 font-medium transition-all;
+  }
+
+  .nav-link-active {
+    @apply bg-[#111827] text-white shadow-lg shadow-black/10;
+  }
+
+  .input-field {
+    @apply w-full bg-gray-50 border border-gray-100 rounded-2xl py-4 px-6 text-sm focus:outline-none focus:border-green-500/50 focus:bg-white transition-all placeholder:text-gray-400;
+  }
+}
+
+@keyframes slideUp {
+  from { transform: translateY(10px); opacity: 0; }
+  to { transform: translateY(0); opacity: 1; }
+}
+
+.animate-slide-up {
+  animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}

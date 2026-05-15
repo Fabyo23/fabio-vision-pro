@@ -1,0 +1,151 @@
+{
+  "entities": {
+    "User": {
+      "title": "User Profile",
+      "description": "System user with role and agency affiliation",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "email": { "type": "string", "format": "email" },
+        "displayName": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "role": { 
+          "type": "string", 
+          "enum": ["client", "admin", "agency_admin", "operator", "driver", "scanner", "super_admin"] 
+        },
+        "agencyId": { "type": "string", "description": "Null for global clients or super_admins" },
+        "status": { "type": "string", "enum": ["active", "blocked"] },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "email", "role", "status"]
+    },
+    "Agency": {
+      "title": "Transport Agency",
+      "description": "A tenant in the multi-agency system",
+      "type": "object",
+      "properties": {
+        "agencyId": { "type": "string" },
+        "name": { "type": "string" },
+        "country": { "type": "string" },
+        "city": { "type": "string" },
+        "address": { "type": "string" },
+        "phoneNumber": { "type": "string" },
+        "adminUserId": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "suspended"] },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["agencyId", "name", "status"]
+    },
+    "Trip": {
+      "title": "Transport Trip",
+      "description": "A scheduled trip from A to B",
+      "type": "object",
+      "properties": {
+        "tripId": { "type": "string" },
+        "agencyId": { "type": "string" },
+        "departureCity": { "type": "string" },
+        "arrivalCity": { "type": "string" },
+        "departureTime": { "type": "string", "format": "date-time" },
+        "arrivalTime": { "type": "string", "format": "date-time" },
+        "busNumber": { "type": "string" },
+        "totalSeats": { "type": "number" },
+        "availableSeats": { "type": "number" },
+        "occupiedSeats": { "type": "array", "items": { "type": "string" } },
+        "price": { "type": "number" },
+        "status": { "type": "string", "enum": ["scheduled", "boarding", "in_progress", "completed"] }
+      },
+      "required": ["tripId", "agencyId", "departureCity", "arrivalCity", "departureTime", "price", "status"]
+    },
+    "Ticket": {
+      "title": "Booking Ticket",
+      "description": "Passenger ticket for a specific trip",
+      "type": "object",
+      "properties": {
+        "ticketId": { "type": "string" },
+        "userId": { "type": "string" },
+        "agencyId": { "type": "string" },
+        "tripId": { "type": "string" },
+        "seatNumber": { "type": "string" },
+        "passengerName": { "type": "string" },
+        "ticketCode": { "type": "string", "description": "Unique global code" },
+        "qrCodeData": { "type": "string" },
+        "status": { "type": "string", "enum": ["confirmed", "cancelled", "used"] },
+        "paymentId": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["ticketId", "userId", "agencyId", "tripId", "seatNumber", "ticketCode", "status"]
+    },
+    "Checkin": {
+      "title": "Ticket Scan/Checkin",
+      "description": "Log of ticket validation",
+      "type": "object",
+      "properties": {
+        "checkinId": { "type": "string" },
+        "ticketId": { "type": "string" },
+        "userId": { "type": "string" },
+        "agencyId": { "type": "string" },
+        "tripId": { "type": "string" },
+        "scannerId": { "type": "string" },
+        "scanLocation": { "type": "string" },
+        "scanTime": { "type": "string", "format": "date-time" },
+        "status": { "type": "string", "enum": ["valid", "invalid", "already_used"] }
+      },
+      "required": ["checkinId", "ticketId", "scannerId", "scanTime", "status"]
+    },
+    "Content": {
+      "title": "Media Content",
+      "description": "IPTV or VOD content",
+      "type": "object",
+      "properties": {
+        "contentId": { "type": "string" },
+        "type": { "type": "string", "enum": ["channel", "movie", "series"] },
+        "title": { "type": "string" },
+        "url": { "type": "string" },
+        "category": { "type": "string" },
+        "isPremium": { "type": "boolean" },
+        "accessLevel": { "type": "string", "enum": ["free", "premium"] },
+        "agencyId": { "type": "string" },
+        "status": { "type": "string", "enum": ["active", "inactive"] }
+      },
+      "required": ["contentId", "type", "title", "url", "accessLevel"]
+    },
+    "AuditLog": {
+      "title": "System Audit Log",
+      "description": "Traceable logs of system actions",
+      "type": "object",
+      "properties": {
+        "logId": { "type": "string" },
+        "actionType": { "type": "string" },
+        "userId": { "type": "string" },
+        "agencyId": { "type": "string" },
+        "targetId": { "type": "string" },
+        "timestamp": { "type": "string", "format": "date-time" },
+        "metadata": { "type": "object" }
+      }
+    },
+    "Device": {
+      "title": "System Device",
+      "description": "Hardware devices assigned to agencies",
+      "type": "object",
+      "properties": {
+        "deviceId": { "type": "string" },
+        "type": { "type": "string", "enum": ["scanner", "bus_terminal", "admin_panel"] },
+        "agencyId": { "type": "string" },
+        "assignedTo": { "type": "string" },
+        "status": { "type": "string", "enum": ["online", "offline", "decommissioned"] },
+        "lastSeen": { "type": "string", "format": "date-time" }
+      }
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": { "schema": "User", "description": "User profiles" },
+    "/agencies/{agencyId}": { "schema": "Agency", "description": "Transport agencies" },
+    "/trips/{tripId}": { "schema": "Trip", "description": "Scheduled trips" },
+    "/bookings/{bookingId}": { "schema": "Ticket", "description": "Passenger tickets (bookings)" },
+    "/checkins/{checkinId}": { "schema": "Checkin", "description": "Ticket validation logs" },
+    "/content/{contentId}": { "schema": "Content", "description": "IPTV/VOD content items" },
+    "/audit_logs/{logId}": { "schema": "AuditLog", "description": "System-wide audit trail" },
+    "/devices/{deviceId}": { "schema": "Device", "description": "Registered devices" }
+  }
+}

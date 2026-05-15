@@ -1,0 +1,153 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ======================================================
+    // HELPER FUNCTIONS (The Pillars)
+    // ======================================================
+    
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isEmailVerified() {
+      return request.auth.token.email_verified == true;
+    }
+
+    // Hardcoded bootstrap admins for initial setup robustness
+    function isBootstrapAdmin() {
+      return request.auth.token.email in ["fabriceallechi@gmail.com", "deniseban1988@gmail.com"]
+        && isEmailVerified();
+    }
+
+    function profileRef() {
+      return /databases/$(database)/documents/profiles/$(request.auth.uid);
+    }
+
+    function getProfile() {
+      return get(profileRef()).data;
+    }
+
+    function profileExists() {
+      return exists(profileRef());
+    }
+
+    function isSuperAdmin() {
+      return isBootstrapAdmin() || (profileExists() && getProfile().role == 'super_admin');
+    }
+
+    function isAgencyAdmin(agencyId) {
+      return profileExists() && getProfile().role == 'agency_admin' && getProfile().agencyId == agencyId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // ======================================================
+    // VALIDATION HELPERS
+    // ======================================================
+
+    function isValidProfile(data) {
+      return data.keys().hasAll(['uid', 'email', 'role', 'status'])
+        && data.uid == request.auth.uid
+        && data.email is string && data.email.size() < 256
+        && data.role in ['client', 'agency_admin', 'operator', 'driver', 'scanner', 'super_admin']
+        && data.status in ['active', 'suspended'];
+    }
+
+    function isValidAgency(data) {
+      return data.keys().hasAll(['name', 'city', 'status'])
+        && data.name is string && data.name.size() <= 200
+        && data.city is string && data.city.size() <= 100;
+    }
+
+    function isValidTrip(data) {
+       return data.agencyId is string && isValidId(data.agencyId)
+         && data.departureCity is string && data.arrivalCity is string;
+    }
+
+    function isValidAuditLog(data) {
+      return data.keys().hasAll(['actionType', 'userId', 'timestamp'])
+        && data.userId == request.auth.uid;
+    }
+
+    // ======================================================
+    // GLOBAL DENY CATCH-ALL
+    // ======================================================
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ======================================================
+    // COLLECTIONS
+    // ======================================================
+
+    match /profiles/{userId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn() && request.auth.uid == userId && isValidProfile(incoming());
+      allow update: if isSignedIn() && (
+        (request.auth.uid == userId && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'profileImage', 'updatedAt'])) ||
+        isSuperAdmin()
+      );
+      allow delete: if isSuperAdmin();
+    }
+
+    match /agencies/{agencyId} {
+      allow read: if isSignedIn();
+      allow create: if isSuperAdmin() && isValidAgency(incoming());
+      allow update: if isSuperAdmin();
+      allow delete: if isSuperAdmin();
+    }
+
+    match /trips/{tripId} {
+      allow read: if isSignedIn();
+      allow create: if (isSuperAdmin() || isAgencyAdmin(incoming().agencyId)) && isValidTrip(incoming());
+      allow update: if isSuperAdmin() || isAgencyAdmin(existing().agencyId);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /tickets/{ticketId} {
+      allow read: if isSignedIn() && (resource.data.userId == request.auth.uid || isSuperAdmin() || isAgencyAdmin(resource.data.agencyId));
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isSuperAdmin() || (profileExists() && getProfile().agencyId == resource.data.agencyId));
+      allow create: if isSignedIn() && incoming().userId == request.auth.uid;
+      allow update: if isSuperAdmin() || isAgencyAdmin(existing().agencyId);
+      allow delete: if isSuperAdmin();
+    }
+
+    match /content/{contentId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    match /audit_logs/{logId} {
+      allow read: if isSuperAdmin() || (profileExists() && getProfile().role == 'agency_admin' && resource.data.agencyId == getProfile().agencyId);
+      allow list: if isSuperAdmin() || (profileExists() && getProfile().role == 'agency_admin' && resource.data.agencyId == getProfile().agencyId);
+      allow create: if isSignedIn() && isValidAuditLog(incoming());
+      allow update, delete: if false; // Audit logs are immutable
+    }
+
+    match /stats/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+
+    match /_connection_test/{docId} {
+      allow read: if isSignedIn();
+    }
+    
+    match /system/{docId} {
+      allow read: if isSignedIn();
+      allow write: if isSuperAdmin();
+    }
+  }
+}

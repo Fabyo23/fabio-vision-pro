@@ -1,0 +1,5 @@
+{
+  "name": "Fabio Vision Pro",
+  "description": "Professional Transport and Ticketing Platform",
+  "requestFramePermissions": ["camera"]
+}
